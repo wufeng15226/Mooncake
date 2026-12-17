@@ -1517,10 +1517,11 @@ class RealClient : public PyClient {
         const UUID &client_id);
     bool try_expire_dummy_client(const UUID &client_id);
 
-    // Maps nested dummy SHM addresses under a shared dummy_client_mutex_ lock
-    // and invokes `fn(real_buffers)` while keeping that lock held.
+    // Caller holds dummy_client_mutex_ shared through mapping and
+    // fn(real_buffers).
     template <typename ResultT, typename Fn>
-    std::vector<tl::expected<ResultT, ErrorCode>> WithMappedDummyMultiBuffers(
+    std::vector<tl::expected<ResultT, ErrorCode>>
+    WithMappedDummyMultiBuffersLocked(
         const UUID &client_id, int32_t device_id,
         const std::vector<std::string> &keys,
         const std::vector<std::vector<uint64_t>> &dummy_all_buffers,

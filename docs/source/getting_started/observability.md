@@ -285,6 +285,29 @@ Set `MC_STORE_CLIENT_METRIC=0` to disable client metric collection. If the
 client HTTP server remains enabled while metrics are disabled, `/metrics` and
 `/metrics/summary` return HTTP 503 with `metrics not available`.
 
+### Batch operations served by a standalone client
+
+The standalone RealClient reports the same operation metrics as the embedded
+client for shared-memory RPCs from DummyClient. The `op_name` label identifies
+`batch_get_into`, `batch_get_into_multi_buffers`, `batch_put_from`, or
+`batch_put_from_multi_buffers`.
+
+| Metric | Meaning |
+|--------|---------|
+| `mooncake_transfer_{read,write}_operation_count` | Completed batches, including partially and fully failed requests |
+| `mooncake_transfer_{read,write}_operation_bytes` | Logical bytes for successful keys, summed across their buffers |
+| `mooncake_transfer_{read,write}_operation_latency` | Handler duration in microseconds, one histogram observation per batch |
+
+Server timing includes shared-memory address mapping, worker queueing,
+metadata lookup and data access, including SSD reads. It excludes RPC
+transport and caller-side staging. DummyClient records its own observations
+in the caller process. To obtain the server's completion rate, query the
+standalone client's scrape target and group by `op_name`. For example, to
+measure completed read batches per second on a target called `mooncake-client`:
+
+```promql
+sum by (op_name) (rate(mooncake_transfer_read_operation_count{job="mooncake-client"}[1m]))
+```
 
 ### Master heartbeat observations
 
